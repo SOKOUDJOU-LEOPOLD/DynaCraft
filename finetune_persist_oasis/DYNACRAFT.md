@@ -147,8 +147,18 @@ side-by-side results table plus per-frame curve plots.
 
 ## Checkpoints
 
-This project's own fine-tuned checkpoints (PERSIST's three merged LoRAs, Oasis's `best.pt`) are
-not in this repo (multi-GB each) -- see the top-level `README.md` for where they're hosted.
+This project's own fine-tuned checkpoints are not in this repo (multi-GB each), but are hosted at
+[`lsokoudj/DynaCraft-checkpoints`](https://huggingface.co/lsokoudj/DynaCraft-checkpoints) on
+Hugging Face:
+
+```bash
+hf download lsokoudj/DynaCraft-checkpoints --local-dir outputs/dynacraft_checkpoints
+# persist/voxel_seg10k_lora-r32_best.safetensors  -> outputs/runs_seg10k/inference_weights/
+# persist/camera_seg10k_lora-r32_best.safetensors -> outputs/runs_seg10k/inference_weights/
+# persist/pixel_seg10k_lora-r64_best.safetensors  -> outputs/runs_seg10k/inference_weights/
+# oasis/oasis_seg10k_best.pt                      -> outputs/finetune_oasis_seg10k/best.pt
+```
+
 Base/pretrained checkpoints (PERSIST's official weights, Oasis's `oasis500m.safetensors` +
 `vit-l-20.safetensors`) are downloaded separately; see `README.md`'s installation section and
 `baselines/eval_oasis_zeroshot.py`'s docstring for exact sources.

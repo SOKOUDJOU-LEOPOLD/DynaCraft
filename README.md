@@ -15,6 +15,9 @@ needed to track agents a model does not control.
 
 Project page: https://dynacraft-webpage.leopoldgatsing.workers.dev/
 Dataset: [`Subarna2026/seg10k`](https://huggingface.co/datasets/Subarna2026/seg10k) on Hugging Face
+Fine-tuned checkpoints (PERSIST + Oasis): [`lsokoudj/DynaCraft-checkpoints`](https://huggingface.co/lsokoudj/DynaCraft-checkpoints)
+on Hugging Face. Matrix-Game 3.5's fine-tuned checkpoint is not yet hosted here — see
+[`finetune_matrix_game/README.md`](finetune_matrix_game/README.md) for its own checkpoint sources.
 
 ## Repository layout
 
