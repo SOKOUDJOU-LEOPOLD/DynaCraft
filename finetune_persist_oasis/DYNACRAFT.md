@@ -19,7 +19,17 @@ The dataset itself (`seg10k`) is built by
 [`Subarna2026/seg10k`](https://huggingface.co/datasets/Subarna2026/seg10k) on Hugging Face. It
 ships three splits: `train`, `eval1`, `eval2` (held-out, unseen-creature combinations).
 
-## 1. Preprocessing `seg10k` for PERSIST
+## 1. Download `seg10k`
+
+`seg10k` is gated on Hugging Face -- request access to
+[`Subarna2026/seg10k`](https://huggingface.co/datasets/Subarna2026/seg10k), then
+`huggingface-cli login` (or set `HF_TOKEN`) before running:
+
+```bash
+bash dataset_toolkits/download_seg10k.sh   # -> datasets/seg10k/{train,eval1,eval2}, ~202 GB
+```
+
+## 2. Preprocessing `seg10k` for PERSIST
 
 Oasis reads the dataset's raw per-episode files directly and needs no preprocessing. PERSIST's
 inference/training pipeline, however, requires voxelized ground truth and a `metadata.csv`. For
@@ -41,38 +51,53 @@ python -m dataset_toolkits.build_metadata --from_file <split_path>       # final
 `compute_latent_stats.py` / `encode_{voxel,pixel}_latents.py` are **training-only** — inference
 (`scripts/run_inference.py`) never reads precomputed latents, so skip them when only evaluating.
 
-## 2. Fine-tuning
+## 3. Fine-tuning
 
-**PERSIST** (LoRA on the voxel denoiser, pixel denoiser, and camera model, starting from the
-pretrained base checkpoints) uses the existing upstream training scripts, unchanged:
+**PERSIST** (LoRA on the voxel denoiser, pixel denoiser, and camera model, starting from each
+component's best *static*-dataset LoRA checkpoint under `outputs/runs_full29k/inference_weights/`)
+uses the existing upstream training scripts via a shared SLURM launcher
+(`dataset_toolkits/manifests/full29k/train_full29k.slurm`, parameterized by env vars). The three
+driver scripts below reproduce this project's actual runs exactly (args recovered from this
+project's own wandb run metadata, since training clusters vary -- adjust `--partition`/`--gres`/
+`module load` for your own SLURM cluster, or run `train_scripts/train_diffuser_voxel.py` etc.
+directly with equivalent flags if you're not on SLURM):
 
 ```bash
-python -m train_scripts.train_diffuser_voxel   ...  # voxel denoiser LoRA
-python -m train_scripts.train_diffuser_pixel    ...  # pixel denoiser LoRA
-python -m train_scripts.train_transformer_camera ... # camera model LoRA
+bash dataset_toolkits/manifests/seg10k/voxel_lora_r32.sh    # voxel denoiser LoRA, r32, 40k steps
+bash dataset_toolkits/manifests/seg10k/camera_lora_r32.sh   # camera model LoRA, r32, 20k steps
+bash dataset_toolkits/manifests/seg10k/pixel_lora_r64.sh    # pixel denoiser LoRA, r64, 20k steps
 ```
 
 Each produces a merged LoRA checkpoint under `outputs/runs_seg10k/inference_weights/`
 (`voxel_seg10k_lora-r32_best.safetensors`, `camera_seg10k_lora-r32_best.safetensors`,
-`pixel_seg10k_lora-r64_best.safetensors` in this project's run). See `docs/` for this project's
-training-run notes and hyperparameters.
+`pixel_seg10k_lora-r64_best.safetensors` in this project's run).
 
-**Oasis** is fine-tuned with `baselines/finetune_oasis.py`. It expects the **25-dim native-Oasis
-action layout**, not the raw Craftium action layout — actions must be built with
+**Oasis** is fine-tuned with `baselines/finetune_oasis.py`, starting from the static
+hudnav-1000ep checkpoint. It expects the **25-dim native-Oasis action layout**, not the raw
+Craftium action layout — actions must be built with
 `craftium_action_features.augment_actions_to_oasis_native_layout(...)` before being fed in (see
-`baselines/compare_oasis_checkpoints_grid.py` for the reference implementation). The DynaCraft
--fine-tuned checkpoint in this project's run is `outputs/finetune_oasis_seg10k/best.pt`.
+`baselines/compare_oasis_checkpoints_grid.py` for the reference implementation; the fine-tuning
+script does this automatically via `--use-oasis-native-action-layout`, which this project's run
+used). First build the train/val split, then launch fine-tuning (args recovered from this
+project's own checkpoint, which records its exact training config):
 
-`scripts/make_oasis_seg10k_split.py` builds the train/val split file used for this fine-tuning run.
+```bash
+python -m scripts.make_oasis_seg10k_split   # -> outputs/oasis_seg10k_split.json
+bash dataset_toolkits/manifests/seg10k/finetune_oasis_seg10k.sh   # single GPU, 20k steps
+```
 
-## 3. Rollout generation on a held-out split
+This project's run produced `outputs/finetune_oasis_seg10k/best.pt`.
+
+## 4. Rollout generation on a held-out split
 
 Both models roll out 600 frames, conditioned only on the real action sequence (no autoregressive
 action prediction) so generations can be compared frame-for-frame against ground truth:
 
-- **PERSIST**: `dataset_toolkits/manifests/eval_fvd/rollouts_seg10k.sh <gpu0,gpu1,...> [batch]` —
-  resumable (skips episodes already on disk), retries failed batches, isolates single episodes on
-  repeated failure. Produces `XL_<sha256>.mp4`.
+- **PERSIST**: `bash dataset_toolkits/manifests/eval_fvd/rollouts_seg10k.sh <gpu0,gpu1,...> [batch]`
+  — resumable (skips episodes already on disk), retries failed batches, isolates single episodes on
+  repeated failure. Produces `XL_<sha256>.mp4`. Defaults to `datasets/seg10k/eval1` and
+  `outputs/eval_seg10k/`; override with `DATASET=...` / `OUT_ROOT=...` env vars if your data lives
+  elsewhere.
 - **Oasis**: `dataset_toolkits/manifests/seg10k/rollout_oasis_seg10k.py --ckpt-path
   outputs/finetune_oasis_seg10k/best.pt --dataset-path <split_path> --output-dir <out>` — shards
   episodes across GPUs via `--shard-index`/`--num-shards` (independent single-GPU processes, no
@@ -86,7 +111,7 @@ each model's *static-dataset-only* checkpoint (PERSIST: `outputs/runs_full29k/in
 Oasis: `outputs/finetune_oasis_luanti_hudnav_1000ep/`) — used for the before/after ablation that
 isolates what DynaCraft fine-tuning actually buys each model.
 
-## 4. Evaluation
+## 5. Evaluation
 
 Run once per model's rollout directory, against the same split's ground truth:
 
@@ -119,3 +144,19 @@ python -m dataset_toolkits.manifests.seg10k.score_global_metrics \
 
 `dataset_toolkits/manifests/seg10k/build_eval_report.py` aggregates all of the above into one
 side-by-side results table plus per-frame curve plots.
+
+## Checkpoints
+
+This project's own fine-tuned checkpoints (PERSIST's three merged LoRAs, Oasis's `best.pt`) are
+not in this repo (multi-GB each) -- see the top-level `README.md` for where they're hosted.
+Base/pretrained checkpoints (PERSIST's official weights, Oasis's `oasis500m.safetensors` +
+`vit-l-20.safetensors`) are downloaded separately; see `README.md`'s installation section and
+`baselines/eval_oasis_zeroshot.py`'s docstring for exact sources.
+
+## Out of scope
+
+This fork also contains an earlier, unrelated baseline track (WorldMem: `baselines/*worldmem*`,
+`train_scripts/` has no WorldMem equivalent since it's eval-only here) and an earlier dataset
+lineage (`full29k`/`chzhang`, `percool/luanti`) used only to produce the *static* checkpoints this
+project fine-tunes from. Neither is part of the DynaCraft pipeline above; they're left in place for
+provenance but aren't needed to reproduce this project's results.
