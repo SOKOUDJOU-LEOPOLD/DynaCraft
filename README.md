@@ -19,6 +19,27 @@ Fine-tuned checkpoints (PERSIST + Oasis): [`lsokoudj/DynaCraft-checkpoints`](htt
 on Hugging Face. Matrix-Game 3.5's fine-tuned checkpoint is not yet hosted here — see
 [`finetune_matrix_game/README.md`](finetune_matrix_game/README.md) for its own checkpoint sources.
 
+## Dataset preview
+
+Five ground-truth `eval1` episodes, raw ego-camera footage with autonomous creatures (no world
+model involved — this is what every model below is trained/evaluated against):
+
+<table>
+<tr>
+<td><video src="assets/gt_samples/gt_485897991.mp4" controls muted width="260"></video><br><sub>cave_spider, dog, stray, zombie_horse</sub></td>
+<td><video src="assets/gt_samples/gt_21444910.mp4" controls muted width="260"></video><br><sub>baby_husk, llama, sheep, stray</sub></td>
+<td><video src="assets/gt_samples/gt_256222253.mp4" controls muted width="260"></video><br><sub>baby_husk, piglin_brute, silverfish, stray, zombie_horse</sub></td>
+</tr>
+<tr>
+<td><video src="assets/gt_samples/gt_689292032.mp4" controls muted width="260"></video><br><sub>baby_husk, iron_golem, llama, piglin_brute, stray, villager_zombie, zoglin, zombie_horse</sub></td>
+<td><video src="assets/gt_samples/gt_976953962.mp4" controls muted width="260"></video><br><sub>cat, cave_spider, ominous_banner, rabbit, spider, vindicator</sub></td>
+<td></td>
+</tr>
+</table>
+
+More qualitative results (ground truth vs. PERSIST/Oasis/Matrix-Game rollouts) are on the
+[project page](https://dynacraft-webpage.leopoldgatsing.workers.dev/).
+
 ## Repository layout
 
 This repo assembles the three pieces of the project, each of which was developed and version
