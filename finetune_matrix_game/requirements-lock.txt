@@ -1,0 +1,30 @@
+# Exact versions of the environment used for every run in this project (Python 3.10).
+# PyTorch is installed first from the CUDA 12.8 wheel index by tools/build_env.sh:
+#   torch==2.10.0  torchvision==0.25.0  (cu128)
+# xformers is not installed: attention falls back to PyTorch's built-in kernel.
+numpy==2.2.6
+accelerate==1.15.0
+transformers==5.20.1
+sentencepiece==0.2.2
+ftfy==6.3.1
+peft==0.21.2
+modelscope==1.40.2
+huggingface_hub==2.2.0
+safetensors==0.8.0
+einops==0.8.2
+omegaconf==2.4.0
+PyYAML==6.0.3
+tqdm==4.70.1
+pandas==2.3.3
+opencv-python==5.0.0.93
+pillow==12.3.0
+OpenEXR==3.5.2
+imageio==2.38.0
+imageio-ffmpeg==0.6.0
+decord==0.6.0
+pycocotools==2.0.11
+moviepy==1.0.3
+pycolmap==4.2.1
+trimesh==5.1.1
+wandb==0.31.0
+tensorboard==2.21.0

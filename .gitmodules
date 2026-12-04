@@ -1,0 +1,3 @@
+[submodule "finetune_persist_oasis/gym_envs/craftium"]
+	path = finetune_persist_oasis/gym_envs/craftium
+	url = https://github.com/francelico/craftium

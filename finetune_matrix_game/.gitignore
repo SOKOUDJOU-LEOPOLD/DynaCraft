@@ -1,0 +1,15 @@
+# Large or generated files: datasets, model weights, results, the packed environment
+/data/
+/outputs/
+/.cache/
+checkpoints/*
+!checkpoints/.gitkeep
+wandb/
+test_outputs/
+
+# Slurm job logs written to the submit directory
+/*.out
+/*.log
+
+__pycache__/
+*.pyc
